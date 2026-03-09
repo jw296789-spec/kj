@@ -1,0 +1,4 @@
+flask
+flask-cors
+crawl4ai
+beautifulsoup4
