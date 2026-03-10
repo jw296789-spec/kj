@@ -1,528 +1,420 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>GAC Intel — SWGOH Analyzer</title>
+<title>GAC Intel</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <style>
-  :root {
-    --gold: #f0c040;
-    --gold-soft: rgba(240,192,64,0.12);
-    --gold-border: rgba(240,192,64,0.3);
-    --green: #3ecf7a;
-    --green-soft: rgba(62,207,122,0.1);
-    --red: #f06060;
-    --red-soft: rgba(240,96,96,0.1);
-    --purple: #a78bfa;
-    --purple-soft: rgba(167,139,250,0.1);
-    --blue: #60a5fa;
-    --blue-soft: rgba(96,165,250,0.1);
-    --bg: #111318;
-    --card: #1a1e28;
-    --card2: #1f2433;
-    --border: #2c3347;
-    --text: #dde4f0;
-    --text-mid: #7a8aa8;
-    --text-dim: #3d4d66;
-    --white: #f4f8ff;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; min-height: 100vh; }
-  .page { max-width: 920px; margin: 0 auto; padding: 0 20px 80px; }
-  header { text-align: center; padding: 44px 0 36px; border-bottom: 1px solid var(--border); margin-bottom: 36px; }
-  h1 { font-family: 'Orbitron', sans-serif; font-size: clamp(28px, 5vw, 48px); font-weight: 900; letter-spacing: 5px; color: var(--gold); text-shadow: 0 0 40px rgba(240,192,64,0.3); text-transform: uppercase; }
-  .header-sub { margin-top: 8px; font-size: 13px; color: var(--text-mid); font-weight: 400; }
-  .step-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-mid); margin-bottom: 10px; }
-  .search-box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 22px 24px; margin-bottom: 28px; }
-  .search-hint { font-size: 13px; color: var(--text-mid); margin-bottom: 14px; line-height: 1.5; }
-  .search-hint strong { color: var(--text); font-weight: 600; }
-  .input-row { display: flex; gap: 10px; }
-  input[type="text"] { flex: 1; background: var(--card2); border: 1px solid var(--border); border-radius: 7px; color: var(--white); font-family: 'JetBrains Mono', monospace; font-size: 15px; padding: 13px 16px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-  input[type="text"]:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(240,192,64,0.1); }
-  input[type="text"]::placeholder { color: var(--text-dim); font-family: 'Inter', sans-serif; font-size: 14px; }
-  .btn-primary { background: var(--gold); border: none; border-radius: 7px; color: #111318; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 700; padding: 13px 26px; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .btn-primary:hover { background: #f7d060; box-shadow: 0 4px 16px rgba(240,192,64,0.35); transform: translateY(-1px); }
-  .btn-primary:active { transform: translateY(0); box-shadow: none; }
-  .error-bar { background: rgba(240,96,96,0.08); border: 1px solid rgba(240,96,96,0.25); border-radius: 6px; color: #f09090; font-size: 13px; padding: 11px 16px; margin-top: 12px; display: none; }
-  .error-bar.visible { display: block; }
-  .back-row { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-  .back-btn { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--text-mid); font-size: 13px; font-weight: 500; padding: 7px 14px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
-  .back-btn:hover { border-color: var(--text-mid); color: var(--text); }
-  .results-context { font-size: 14px; font-weight: 600; color: var(--text); }
-  .results-context span { color: var(--text-mid); font-weight: 400; }
-  .ai-box { background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; padding: 18px 22px; margin-bottom: 24px; animation: fadeUp 0.3s ease; }
-  .ai-box-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .ai-tag { background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: 4px; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); padding: 3px 8px; }
-  .ai-body { font-size: 14px; line-height: 1.75; color: var(--text); }
-  .ai-body.typing::after { content: '▋'; color: var(--gold); animation: blink 0.6s step-end infinite; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
-  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .panel-head { padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
-  .panel-wins .panel-head { background: var(--green-soft); }
-  .panel-losses .panel-head { background: var(--red-soft); }
-  .panel-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-  .panel-wins .panel-dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
-  .panel-losses .panel-dot { background: var(--red); box-shadow: 0 0 10px var(--red); }
-  .panel-title { font-size: 14px; font-weight: 700; }
-  .panel-wins .panel-title { color: var(--green); }
-  .panel-losses .panel-title { color: var(--red); }
-  .panel-count { margin-left: auto; font-size: 12px; color: var(--text-dim); font-weight: 500; }
-  .panel-note { padding: 8px 18px; font-size: 11px; color: var(--text-dim); border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.01); }
-  .item-list { max-height: 440px; overflow-y: auto; }
-  .item-list::-webkit-scrollbar { width: 4px; }
-  .item-list::-webkit-scrollbar-track { background: transparent; }
-  .item-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-  .item { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid rgba(44,51,71,0.5); transition: background 0.1s; }
-  .item:last-child { border-bottom: none; }
-  .item:hover { background: rgba(255,255,255,0.02); }
-  .item-rank { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); width: 18px; text-align: right; flex-shrink: 0; }
-  .item-body { flex: 1; min-width: 0; }
-  .item-name-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; overflow: hidden; }
-  .item-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fleet-badge { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: rgba(96,165,250,0.15); color: var(--blue); border: 1px solid rgba(96,165,250,0.35); border-radius: 3px; padding: 2px 5px; flex-shrink: 0; white-space: nowrap; }
-  .item-bar-track { height: 3px; background: var(--card2); border-radius: 2px; }
-  .item-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
-  .panel-wins .item-bar-fill { background: var(--green); }
-  .panel-losses .item-bar-fill { background: var(--red); }
-  .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
-  .item-count { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 500; }
-  .panel-wins .item-count { color: var(--green); }
-  .panel-losses .item-count { color: var(--red); }
-  .item-sub { font-size: 11px; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; }
-  .empty { padding: 36px; text-align: center; font-size: 13px; color: var(--text-dim); }
-  /* division badge */
-  .division-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-  .division-pill { background: var(--gold-soft); border: 1px solid var(--gold-border); border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; }
-  .division-note { font-size: 12px; color: var(--text-mid); }
-  .hidden { display: none !important; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .fade-in { animation: fadeUp 0.3s ease; }
-  @media (max-width: 580px) {
-    .results-grid { grid-template-columns: 1fr; }
-    .defense-grid { grid-template-columns: 1fr !important; }
-    .input-row { flex-direction: column; }
-    .input-row > div { width: 100%; }
-    .btn-primary { width: 100%; padding: 14px; }
-    .back-row { flex-wrap: wrap; gap: 8px; }
-    h1 { letter-spacing: 2px; }
-    .page { padding: 0 14px 60px; }
-    header { padding: 28px 0 24px; }
-    .item-name { font-size: 12px; }
-    .panel-title { font-size: 13px; }
-    .ai-box { padding: 14px 16px; }
-    .ai-body { font-size: 13px; }
-  }
+:root{
+  --gold:#f0c040;--gold-s:rgba(240,192,64,.12);--gold-b:rgba(240,192,64,.3);
+  --green:#3ecf7a;--green-s:rgba(62,207,122,.1);
+  --red:#f06060;--red-s:rgba(240,96,96,.1);
+  --purple:#a78bfa;--purple-s:rgba(167,139,250,.1);--purple-b:rgba(167,139,250,.3);
+  --blue:#60a5fa;--blue-s:rgba(96,165,250,.1);--blue-b:rgba(96,165,250,.3);
+  --orange:#fb923c;--orange-s:rgba(251,146,60,.1);--orange-b:rgba(251,146,60,.3);
+  --bg:#0e1117;--card:#151922;--card2:#1a1f2b;--border:#242d3d;
+  --text:#dde4f0;--mid:#6b7d9a;--dim:#333f56;--white:#f0f4ff;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;display:flex;flex-direction:column;}
+
+/* ── TOP BAR ── */
+.topbar{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--card);}
+.logo{font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;letter-spacing:4px;color:var(--gold);text-shadow:0 0 20px rgba(240,192,64,.25);text-transform:uppercase;white-space:nowrap;}
+.search-row{display:flex;gap:8px;flex:1;max-width:460px;}
+.iwrap{position:relative;flex:1;}
+input[type=text]{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:7px;color:var(--white);font-family:'JetBrains Mono',monospace;font-size:13px;padding:9px 14px;outline:none;transition:border-color .2s,box-shadow .2s;}
+input[type=text]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,192,64,.1);}
+input[type=text]::placeholder{color:var(--dim);font-family:'Inter',sans-serif;font-size:13px;}
+.btn{border:none;border-radius:7px;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;padding:9px 20px;cursor:pointer;background:var(--gold);color:#111;transition:all .15s;white-space:nowrap;}
+.btn:hover{background:#f7d060;box-shadow:0 4px 14px rgba(240,192,64,.3);transform:translateY(-1px);}
+.btn:active{transform:translateY(0);}
+.meta-pills{display:flex;gap:8px;margin-left:auto;align-items:center;}
+.pill{border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.pill-gold{background:var(--gold-s);border:1px solid var(--gold-b);color:var(--gold);}
+.pill-purple{background:var(--purple-s);border:1px solid var(--purple-b);color:var(--purple);}
+.reset-btn{background:none;border:1px solid var(--border);border-radius:6px;color:var(--mid);font-size:12px;padding:5px 12px;cursor:pointer;transition:all .15s;}
+.reset-btn:hover{border-color:var(--mid);color:var(--text);}
+.err{color:#f09090;font-size:12px;}
+.prog-wrap{display:flex;align-items:center;gap:10px;flex:1;}
+.prog-lbl{font-size:12px;color:var(--mid);white-space:nowrap;}
+.prog-track{flex:1;background:var(--border);border-radius:4px;height:4px;overflow:hidden;max-width:200px;}
+.prog-bar{height:100%;width:0%;background:var(--gold);border-radius:4px;transition:width .4s ease;}
+.hdrop{display:none;position:absolute;top:100%;left:0;right:0;background:var(--card2);border:1px solid var(--border);border-radius:0 0 7px 7px;z-index:100;margin-top:2px;}
+.hitem{padding:8px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);}
+.hitem:last-child{border-bottom:none;}
+.hitem:hover{background:var(--card);}
+
+/* ── MAIN LAYOUT ── */
+.main{flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;background:var(--border);}
+.cell{background:var(--bg);overflow:hidden;display:flex;flex-direction:column;}
+
+/* ── CELL HEADER ── */
+.cell-head{padding:10px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--card);}
+.cell-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.cell-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+.cell-count{margin-left:auto;font-size:10px;color:var(--dim);}
+
+/* ── ITEM LISTS ── */
+.ilist{flex:1;overflow-y:auto;}
+.ilist::-webkit-scrollbar{width:3px;}
+.ilist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.item{display:flex;align-items:center;gap:9px;padding:7px 14px;border-bottom:1px solid rgba(36,45,61,.6);transition:background .1s;}
+.item:last-child{border-bottom:none;}
+.item:hover{background:rgba(255,255,255,.02);}
+.irank{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim);width:14px;text-align:right;flex-shrink:0;}
+.ibody{flex:1;min-width:0;}
+.iname{font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.ibar{height:2px;background:var(--card2);border-radius:2px;}
+.ifill{height:100%;border-radius:2px;transition:width .6s ease;}
+.iright{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex-shrink:0;}
+.inum{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;}
+.isub{font-size:10px;color:var(--dim);font-family:'JetBrains Mono',monospace;}
+.fleet-badge{display:inline-block;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase;background:var(--blue-s);color:var(--blue);border:1px solid var(--blue-b);border-radius:3px;padding:1px 4px;margin-left:4px;vertical-align:middle;}
+.cell-sub{padding:6px 14px 8px;font-size:11px;color:var(--mid);border-bottom:1px solid var(--border);line-height:1.5;flex-shrink:0;background:var(--card);}
+.empty{padding:20px;text-align:center;font-size:12px;color:var(--dim);}
+
+/* ── COUNTER CELL ── */
+.csearch-wrap{padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.csearch{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:6px;color:var(--white);font-family:'Inter',sans-serif;font-size:12px;padding:6px 10px;outline:none;transition:border-color .2s;}
+.csearch:focus{border-color:var(--orange);}
+.csearch::placeholder{color:var(--dim);}
+.clist{flex:1;overflow-y:auto;}
+.clist::-webkit-scrollbar{width:3px;}
+.clist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.ccard{border-bottom:1px solid var(--border);}
+.chead{padding:8px 14px;display:flex;align-items:center;gap:8px;background:var(--card);cursor:pointer;user-select:none;}
+.chead:hover{background:rgba(251,146,60,.08);}
+.cattacker{font-size:12px;font-weight:600;color:var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ctotal{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--orange);flex-shrink:0;}
+.cchev{font-size:9px;color:var(--dim);flex-shrink:0;transition:transform .2s;margin-left:4px;}
+.ccard.open .cchev{transform:rotate(180deg);}
+.cbeats{display:none;background:var(--bg);}
+.ccard.open .cbeats{display:block;}
+.crow{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 24px;border-bottom:1px solid rgba(36,45,61,.5);}
+.crow:last-child{border-bottom:none;}
+.cvs{font-size:9px;color:var(--dim);flex-shrink:0;width:14px;}
+.cname{flex:1;font-size:11px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ccount{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--orange);flex-shrink:0;}
+
+/* ── SPLASH ── */
+#splash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;pointer-events:none;}
+#splash.hidden{display:none;}
+.splash-icon{font-size:40px;opacity:.15;}
+.splash-text{font-size:13px;color:var(--dim);}
+
+/* ── STATES ── */
+#results{display:none;height:100%;flex-direction:column;}
+#results.visible{display:flex;}
+
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.fadein{animation:fadeIn .3s ease;}
+
+@media(max-width:900px){
+  .main{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);}
+}
+@media(max-width:560px){
+  .main{grid-template-columns:1fr;grid-template-rows:none;}
+  html,body{height:auto;overflow:auto;}
+  .main{height:auto;}
+  .cell{height:280px;}
+}
 </style>
 </head>
 <body>
-<div class="page">
 
-  <header>
-    <h1>GAC Intel</h1>
-    <div class="header-sub">Grand Arena Championship analyzer for SWGOH</div>
-    <div style="display:flex; gap:8px; justify-content:center; margin-top:20px;">
-      <button onclick="switchTab('offense')" id="tab-offense" style="background:var(--gold); color:#111; border:none; border-radius:6px; padding:8px 20px; font-size:13px; font-weight:700; cursor:pointer;">⚔ Offense History</button>
-      <button onclick="switchTab('defense')" id="tab-defense" style="background:var(--card); color:var(--text-mid); border:1px solid var(--border); border-radius:6px; padding:8px 20px; font-size:13px; font-weight:700; cursor:pointer;">🛡 Defense Predictor</button>
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">GAC Intel</div>
+  <div class="search-row" id="searchRow">
+    <div class="iwrap">
+      <input type="text" id="pid" placeholder="Ally Code or Player ID" autocomplete="off"/>
+      <div class="hdrop" id="hdrop"></div>
     </div>
-  </header>
-
-  <!-- ══ OFFENSE TAB ══ -->
-  <div id="tab-offense-content">
-    <div class="search-box">
-      <div class="step-label">Enter Player ID</div>
-      <div class="search-hint">Find your <strong>Ally Code</strong> or <strong>Player ID</strong> in your SWGOH profile, then paste it below.</div>
-      <div class="input-row">
-        <div style="flex:1; position:relative;">
-          <input type="text" id="playerInput" placeholder="e.g. 123-456-789" autocomplete="off" style="width:100%;" />
-          <div id="historyDropdown" style="display:none; position:absolute; top:100%; left:0; right:0; background:var(--card2); border:1px solid var(--border); border-radius:0 0 7px 7px; z-index:10; margin-top:2px;"></div>
-        </div>
-        <button class="btn-primary" onclick="loadMatches()">Look Up →</button>
-      </div>
-      <div class="error-bar" id="errorBar"></div>
-    </div>
-    <div id="progressWrap" style="display:none; margin-bottom:28px;">
-      <div style="font-size:13px; color:var(--text-mid); margin-bottom:8px;" id="progressLabel">Loading...</div>
-      <div style="background:var(--border); border-radius:4px; height:6px; overflow:hidden;">
-        <div id="progressBar" style="height:100%; width:0%; background:var(--gold); border-radius:4px; transition:width 0.4s ease;"></div>
-      </div>
-    </div>
-    <div id="resultsArea" class="hidden fade-in">
-      <div class="back-row">
-        <button class="back-btn" onclick="location.reload()">↺ Reset</button>
-        <div class="results-context" id="resultsContext"></div>
-        <button class="back-btn" id="copyBtn" onclick="copyResults()" style="margin-left:auto;">⎘ Copy</button>
-      </div>
-      <div class="ai-box" id="aiBox" style="display:none">
-        <div class="ai-box-header"><div class="ai-tag">Summary</div></div>
-        <div class="ai-body" id="aiBody"></div>
-      </div>
-      <div class="results-grid">
-        <div class="panel panel-wins">
-          <div class="panel-head">
-            <div class="panel-dot"></div>
-            <div class="panel-title">Offense Wins</div>
-            <div class="panel-count" id="winsCount"></div>
-          </div>
-          <div class="panel-note" id="winsNote"></div>
-          <div class="item-list" id="winsList"></div>
-        </div>
-        <div class="panel panel-losses">
-          <div class="panel-head">
-            <div class="panel-dot"></div>
-            <div class="panel-title">Offense Losses</div>
-            <div class="panel-count" id="lossesCount"></div>
-          </div>
-          <div class="panel-note" style="display:none"></div>
-          <div class="item-list" id="lossesList"></div>
-        </div>
-      </div>
-    </div>
+    <button class="btn" onclick="go()">Analyze →</button>
   </div>
-
-  <!-- ══ DEFENSE TAB ══ -->
-  <div id="tab-defense-content" style="display:none;">
-    <div class="search-box">
-      <div class="step-label">Enter Opponent Player ID</div>
-      <div class="search-hint">Enter any player's <strong>Ally Code</strong> or <strong>Player ID</strong> to predict their defense layout based on recent GAC history.</div>
-      <div class="input-row">
-        <div style="flex:1;">
-          <input type="text" id="defenseInput" placeholder="e.g. 123-456-789" autocomplete="off" style="width:100%;" />
-        </div>
-        <button class="btn-primary" onclick="loadDefense()">Predict →</button>
-      </div>
-      <div class="error-bar" id="defenseErrorBar"></div>
-    </div>
-
-    <div id="defenseProgressWrap" style="display:none; margin-bottom:28px;">
-      <div style="font-size:13px; color:var(--text-mid); margin-bottom:8px;" id="defenseProgressLabel">Loading...</div>
-      <div style="background:var(--border); border-radius:4px; height:6px; overflow:hidden;">
-        <div id="defenseProgressBar" style="height:100%; width:0%; background:var(--gold); border-radius:4px; transition:width 0.4s ease;"></div>
-      </div>
-    </div>
-
-    <div id="defenseResults" style="display:none;" class="fade-in">
-      <div class="back-row">
-        <button class="back-btn" onclick="resetDefense()">↺ Reset</button>
-        <div class="results-context" id="defenseContext"></div>
-      </div>
-
-      <!-- Division banner -->
-      <div class="division-banner">
-        <div class="division-pill" id="divisionPill"></div>
-        <div class="division-note" id="divisionNote"></div>
-      </div>
-
-      <!-- Summary -->
-      <div class="ai-box" id="defenseAiBox" style="display:none">
-        <div class="ai-box-header"><div class="ai-tag">Prediction Summary</div></div>
-        <div class="ai-body" id="defenseAiBody"></div>
-      </div>
-
-      <!-- Panels: front + back squads + back fleets -->
-      <div id="defenseGrid" class="defense-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:16px;"></div>
-
-      <!-- Legend -->
-      <div style="margin-top:16px; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px 18px; font-size:12px; color:var(--text-mid); line-height:2;">
-        <strong style="color:var(--text); font-size:11px; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:4px;">How this works</strong>
-        Squads are ranked by how consistently they appeared on defense across recent matches.
-        Front vs back is estimated from the order they were attacked — squads attacked earlier are likely on the front line.
-        Fleet squads are always placed in the back.
-        Limits are based on the player's estimated division.
-        <span class="fleet-badge" style="margin-left:4px;">Fleet</span> badge marks ship teams.
-      </div>
-    </div>
+  <div id="progRow" style="display:none;flex:1;max-width:360px;" class="prog-wrap">
+    <div class="prog-lbl" id="plbl">Loading…</div>
+    <div class="prog-track"><div class="prog-bar" id="pbar"></div></div>
   </div>
-
+  <div class="meta-pills" id="metaPills" style="display:none;">
+    <div class="pill pill-gold" id="pbadge"></div>
+    <div class="pill pill-purple" id="dpill"></div>
+    <button class="reset-btn" onclick="reset()">↺ New Search</button>
+  </div>
+  <div class="err" id="err" style="margin-left:auto;"></div>
 </div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-icon">⚔</div>
+  <div class="splash-text">Enter a Player ID to analyze</div>
+</div>
+
+<!-- RESULTS GRID -->
+<div id="results">
+  <div class="main fadein">
+
+    <!-- OFFENSE WINS -->
+    <div class="cell">
+      <div class="cell-head" style="background:var(--green-s);">
+        <div class="cell-dot" style="background:var(--green);box-shadow:0 0 8px var(--green);"></div>
+        <div class="cell-title" style="color:var(--green);">This Player Wins the Most Against:</div>
+        <div class="cell-count" id="wc"></div>
+      </div>
+      <div class="cell-sub">Squads used more than once on offense. Higher count = more relied on.</div>
+      <div class="ilist" id="wl"></div>
+    </div>
+
+    <!-- OFFENSE LOSSES -->
+    <div class="cell">
+      <div class="cell-head" style="background:var(--red-s);">
+        <div class="cell-dot" style="background:var(--red);box-shadow:0 0 8px var(--red);"></div>
+        <div class="cell-title" style="color:var(--red);">This Player Loses the Most Against:</div>
+        <div class="cell-count" id="lc"></div>
+      </div>
+      <div class="cell-sub">Squads that failed on offense. Watch for patterns across multiple matches.</div>
+      <div class="ilist" id="ll"></div>
+    </div>
+
+    <!-- PREDICTED OFFENSE -->
+    <div class="cell">
+      <div class="cell-head">
+        <div class="cell-dot" style="background:var(--gold);box-shadow:0 0 8px var(--gold);"></div>
+        <div class="cell-title" style="color:var(--gold);">Predicted Offense</div>
+        <div class="cell-count" id="opc"></div>
+      </div>
+      <div class="cell-sub">Ground squads deployed on offense most often — win or loss. Ranked by frequency.</div>
+      <div class="ilist" id="opl"></div>
+    </div>
+
+    <!-- KNOWN COUNTERS -->
+    <div class="cell" style="grid-row:span 2;">
+      <div class="cell-head" style="background:var(--orange-s);">
+        <div class="cell-dot" style="background:var(--orange);box-shadow:0 0 8px var(--orange);"></div>
+        <div class="cell-title" style="color:var(--orange);">Known Counters</div>
+      </div>
+      <div class="cell-sub">Squad they attack WITH → what it beat. Expand a card to see which defenses it countered.</div>
+      <div class="csearch-wrap">
+        <input class="csearch" id="csearch" type="text" placeholder="Search team name…" oninput="filterC()"/>
+      </div>
+      <div class="clist" id="clist"></div>
+    </div>
+
+    <!-- DEFENSE FRONT LINE -->
+    <div class="cell">
+      <div class="cell-head" style="background:var(--gold-s);">
+        <div class="cell-dot" style="background:var(--gold);box-shadow:0 0 8px var(--gold);"></div>
+        <div class="cell-title" style="color:var(--gold);">Predicted Defense · Front Line</div>
+        <div class="cell-count" id="dfc"></div>
+      </div>
+      <div class="cell-sub">Squads likely on the front line — attacked first, must be cleared before back line.</div>
+      <div class="ilist" id="dfl"></div>
+    </div>
+
+    <!-- DEFENSE BACK LINE -->
+    <div class="cell">
+      <div class="cell-head" style="background:var(--purple-s);">
+        <div class="cell-dot" style="background:var(--purple);box-shadow:0 0 8px var(--purple);"></div>
+        <div class="cell-title" style="color:var(--purple);">Predicted Defense · Back Line</div>
+        <div class="cell-count" id="dbc"></div>
+      </div>
+      <div class="cell-sub">Squads and fleets placed behind the front line. Only reachable after front is cleared.</div>
+      <div class="ilist" id="dbl"></div>
+    </div>
+
+    <!-- PREDICTED FLEET OFFENSE -->
+    <div class="cell">
+      <div class="cell-head" style="background:var(--blue-s);">
+        <div class="cell-dot" style="background:var(--blue);box-shadow:0 0 8px var(--blue);"></div>
+        <div class="cell-title" style="color:var(--blue);">Predicted Offensive Fleet</div>
+        <div class="cell-count" id="flc"></div>
+      </div>
+      <div class="cell-sub">Fleet squads deployed on offense most often. Ranked by frequency.</div>
+      <div class="ilist" id="fll"></div>
+    </div>
+
+  </div>
+</div>
+
 <script>
-const API = 'http://localhost:5000/api';
-let currentPlayerId = '';
-let currentMatches  = [];
+const API='http://localhost:5000/api';
+const HK='gac_v4';
+let allC=[];
 
-// ── TABS ──
-function switchTab(tab) {
-  document.getElementById('tab-offense-content').style.display = tab === 'offense' ? 'block' : 'none';
-  document.getElementById('tab-defense-content').style.display = tab === 'defense' ? 'block' : 'none';
-  const active   = 'background:var(--gold);color:#111;border:none;border-radius:6px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;';
-  const inactive = 'background:var(--card);color:var(--text-mid);border:1px solid var(--border);border-radius:6px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer;';
-  document.getElementById('tab-offense').style.cssText = tab === 'offense' ? active : inactive;
-  document.getElementById('tab-defense').style.cssText = tab === 'defense' ? active : inactive;
+// History
+function getH(){try{return JSON.parse(localStorage.getItem(HK))||[];}catch{return[];}}
+function saveH(p){let h=getH().filter(x=>x!==p);h.unshift(p);localStorage.setItem(HK,JSON.stringify(h.slice(0,8)));}
+function renderH(){
+  const v=document.getElementById('pid').value;
+  const dd=document.getElementById('hdrop');
+  const f=v?getH().filter(x=>x.includes(v)):getH();
+  if(!f.length){dd.style.display='none';return;}
+  dd.style.display='block';
+  dd.innerHTML=f.map(p=>`<div class="hitem" onclick="pick('${p}')">${p}</div>`).join('');
+}
+function pick(p){document.getElementById('pid').value=p;document.getElementById('hdrop').style.display='none';go();}
+document.getElementById('pid').addEventListener('input',renderH);
+document.getElementById('pid').addEventListener('focus',renderH);
+document.getElementById('pid').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
+document.addEventListener('click',e=>{if(!e.target.closest('#hdrop')&&e.target.id!=='pid')document.getElementById('hdrop').style.display='none';});
+
+// Progress
+function setP(lbl,pct){
+  const row=document.getElementById('progRow');
+  if(pct===null){row.style.display='none';document.getElementById('searchRow').style.display='';return;}
+  row.style.display='flex';
+  document.getElementById('searchRow').style.display='none';
+  document.getElementById('plbl').textContent=lbl;
+  document.getElementById('pbar').style.width=pct+'%';
+}
+function showErr(m){const e=document.getElementById('err');e.textContent='⚠ '+m;e.style.display='block';}
+function clearErr(){document.getElementById('err').style.display='none';}
+
+function reset(){
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('splash').classList.remove('hidden');
+  document.getElementById('metaPills').style.display='none';
+  document.getElementById('searchRow').style.display='';
+  document.getElementById('pid').value='';
+  clearErr();
 }
 
-// ── OFFENSE UTILS ──
-function showError(msg) { const el = document.getElementById('errorBar'); el.textContent = '⚠ ' + msg; el.classList.add('visible'); }
-function clearError() { document.getElementById('errorBar').classList.remove('visible'); }
-function showProgress(label, pct) {
-  document.getElementById('progressWrap').style.display = 'block';
-  document.getElementById('progressLabel').textContent = label;
-  document.getElementById('progressBar').style.width = pct + '%';
-}
-function hideProgress() { document.getElementById('progressWrap').style.display = 'none'; }
-
-document.getElementById('playerInput').addEventListener('keydown', e => { if (e.key === 'Enter') loadMatches(); });
-
-async function loadMatches() {
-  const pid = document.getElementById('playerInput').value.trim();
-  if (!pid) { showError('Please enter a Player ID first.'); return; }
-  clearError();
-  showProgress('Fetching match history...', 5);
-  currentPlayerId = pid;
-  document.getElementById('resultsArea').classList.add('hidden');
-  try {
-    const res  = await fetch(`${API}/matches?player_id=${encodeURIComponent(pid)}`);
-    const data = JSON.parse(await res.text());
-    if (data.error) throw new Error(data.error);
-    currentMatches = data.matches;
-    saveToHistory(pid);
-    loadAllMatches();
-  } catch (e) {
-    showError(e.message || 'Could not connect. Make sure the backend (app.py) is running.');
-    hideProgress();
+async function go(){
+  const pid=document.getElementById('pid').value.trim();
+  if(!pid){showErr('Enter a Player ID first.');return;}
+  clearErr();
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('splash').classList.remove('hidden');
+  setP('Fetching match history…',5);
+  let pct=5;
+  const labels=['Fetching match history…','Scraping matches…','Reading offense…','Analyzing defense…','Mapping counters…','Almost done…'];
+  const tick=setInterval(()=>{pct=Math.min(pct+8,88);setP(labels[Math.floor((pct-5)/14)]||labels[labels.length-1],pct);},1800);
+  try{
+    const res=await fetch(`${API}/player?player_id=${encodeURIComponent(pid)}`);
+    const raw=await res.text();
+    clearInterval(tick);
+    let data;
+    try{data=JSON.parse(raw);}
+    catch(_){throw new Error(`Server error (${res.status}) — check terminal. Preview: ${raw.slice(0,100)}`);}
+    if(data.error)throw new Error(data.error);
+    setP('Done!',100);
+    await new Promise(r=>setTimeout(r,300));
+    setP('',null);
+    saveH(pid);
+    render(data,pid);
+  }catch(e){
+    clearInterval(tick);setP('',null);
+    showErr(e.message||'Could not connect.');
   }
 }
 
-async function loadAllMatches() {
-  document.getElementById('resultsArea').classList.add('hidden');
-  showProgress('Fetching match history...', 10);
-  try {
-    const res = await fetch(`${API}/all-matches?player_id=${encodeURIComponent(currentPlayerId)}`);
-    let pct = 25; showProgress('Scraping match data...', pct);
-    const ticker = setInterval(() => {
-      pct = Math.min(pct + 10, 88);
-      const labels = ['Scraping match data...','Reading offense battles...','Tallying results...','Almost done...'];
-      showProgress(labels[Math.floor((pct-25)/16)] || 'Almost done...', pct);
-    }, 1800);
-    const data = await res.json();
-    clearInterval(ticker);
-    if (data.error) throw new Error(data.error);
-    showProgress('Done!', 100);
-    await new Promise(r => setTimeout(r, 400));
-    hideProgress();
-    const filteredWins = data.wins.filter(w => w.count > 1);
-    document.getElementById('resultsContext').innerHTML = `All Recent Matches — <span>Aggregate Offense</span>`;
-    document.getElementById('winsNote').textContent = 'Only showing squads used more than once';
-    renderResults(filteredWins, data.losses, true);
-    document.getElementById('resultsArea').classList.remove('hidden');
-    generateSummary(filteredWins, data.losses, 'all matches', true);
-  } catch(e) { showError(e.message); hideProgress(); }
+function render(data,pid){
+  const{offense,defense,counters,offense_prediction:op={squads:[],fleets:[]}}=data;
+  const{frontline=[],back_squads=[],back_fleets=[],division,limits={}}=defense;
+
+  document.getElementById('pbadge').textContent=pid;
+  document.getElementById('dpill').textContent=division;
+  document.getElementById('metaPills').style.display='flex';
+
+  // Offense wins (used 2+)
+  const fw=offense.wins.filter(w=>w.count>1);
+  const maxW=fw.length?fw[0].count:1;
+  document.getElementById('wc').textContent=fw.length+' squads';
+  document.getElementById('wl').innerHTML=buildList(fw,'var(--green)',maxW,w=>w.matches!=null?`<div class="isub">${w.matches}m</div>`:'');
+
+  // Offense losses
+  const maxL=offense.losses.length?offense.losses[0].count:1;
+  document.getElementById('lc').textContent=offense.losses.length+' squads';
+  document.getElementById('ll').innerHTML=buildList(offense.losses,'var(--red)',maxL,w=>w.matches!=null?`<div class="isub">${w.matches}m</div>`:'');
+
+  // Predicted offense (ground)
+  const maxO=op.squads.length?op.squads[0].total:1;
+  document.getElementById('opc').textContent=op.squads.length+' squads';
+  document.getElementById('opl').innerHTML=buildStatList(op.squads,'var(--gold)',maxO,s=>`<div class="isub">${s.win_rate}% win</div>`);
+
+  // Predicted fleet
+  const maxF=op.fleets.length?op.fleets[0].total:1;
+  document.getElementById('flc').textContent=op.fleets.length+' squads';
+  document.getElementById('fll').innerHTML=buildStatList(op.fleets,'var(--blue)',maxF,s=>`<div class="isub">${s.win_rate}% win</div>`);
+
+  // Defense front
+  const maxDF=frontline.length?frontline[0].total:1;
+  document.getElementById('dfc').textContent=frontline.length+' squads';
+  document.getElementById('dfl').innerHTML=buildStatList(frontline,'var(--gold)',maxDF,s=>`<div class="isub">${s.hold_rate}% held</div>`);
+
+  // Defense back
+  const allBack=[...back_squads,...back_fleets];
+  const maxDB=allBack.length?allBack[0].total:1;
+  document.getElementById('dbc').textContent=allBack.length+' squads';
+  document.getElementById('dbl').innerHTML=buildStatList(allBack,'var(--purple)',maxDB,s=>{
+    const fb=s.is_fleet?`<span class="fleet-badge">Fleet</span>`:'';
+    return`<div class="isub">${s.hold_rate}% held${fb}</div>`;
+  });
+
+  // Counters
+  allC=counters;
+  drawC(allC);
+
+  document.getElementById('splash').classList.add('hidden');
+  document.getElementById('results').classList.add('visible');
 }
 
-function renderResults(wins, losses, showMatchCount) {
-  const maxW = wins.length ? wins[0].count : 1;
-  const maxL = losses.length ? losses[0].count : 1;
-  document.getElementById('winsCount').textContent   = wins.length + ' squads';
-  document.getElementById('lossesCount').textContent = losses.length + ' squads';
-  buildOffenseList('winsList',   wins,   maxW, showMatchCount);
-  buildOffenseList('lossesList', losses, maxL, showMatchCount);
+function buildList(items,color,max,subFn){
+  if(!items.length)return'<div class="empty">No data.</div>';
+  return items.map((it,i)=>`
+    <div class="item">
+      <div class="irank">${i+1}</div>
+      <div class="ibody">
+        <div class="iname" title="${it.name}">${it.name}</div>
+        <div class="ibar"><div class="ifill" style="width:${Math.round(it.count/max*100)}%;background:${color};"></div></div>
+      </div>
+      <div class="iright"><div class="inum" style="color:${color};">×${it.count}</div>${subFn(it)}</div>
+    </div>`).join('');
 }
 
-function buildOffenseList(id, items, max, showMatchCount) {
-  const el = document.getElementById(id);
-  if (!items.length) { el.innerHTML = '<div class="empty">No data.</div>'; return; }
-  el.innerHTML = items.map((item, i) => {
-    const pct = Math.round((item.count / max) * 100);
-    const sub = showMatchCount && item.matches != null
-      ? `<div class="item-sub">${item.matches} match${item.matches !== 1 ? 'es' : ''}</div>` : '';
-    return `
-      <div class="item">
-        <div class="item-rank">${i+1}</div>
-        <div class="item-body">
-          <div class="item-name-row"><span class="item-name" title="${item.name}">${item.name}</span></div>
-          <div class="item-bar-track"><div class="item-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-        <div class="item-right">
-          <div class="item-count">×${item.count}</div>${sub}
-        </div>
-      </div>`;
+function buildStatList(items,color,max,subFn){
+  if(!items.length)return'<div class="empty">No data.</div>';
+  return items.map((s,i)=>`
+    <div class="item">
+      <div class="irank">${i+1}</div>
+      <div class="ibody">
+        <div class="iname" title="${s.name}">${s.name}</div>
+        <div class="ibar"><div class="ifill" style="width:${Math.round(s.total/max*100)}%;background:${color};"></div></div>
+      </div>
+      <div class="iright"><div class="inum" style="color:${color};">×${s.total}</div>${subFn(s)}</div>
+    </div>`).join('');
+}
+
+function drawC(list){
+  const el=document.getElementById('clist');
+  if(!list.length){el.innerHTML='<div class="empty">No counter data found.</div>';return;}
+  el.innerHTML=list.map((c,i)=>{
+    const rows=c.beats.map(b=>`
+      <div class="crow">
+        <div class="cvs">vs</div>
+        <div class="cname" title="${b.squad}">${b.squad}</div>
+        <div class="ccount">×${b.count}</div>
+      </div>`).join('');
+    return`<div class="ccard" id="cc${i}">
+      <div class="chead" onclick="tog(${i})">
+        <div class="cattacker">${c.attacker}</div>
+        <div class="ctotal">×${c.total}</div>
+        <div class="cchev">▼</div>
+      </div>
+      <div class="cbeats">${rows}</div>
+    </div>`;
   }).join('');
 }
 
-function generateSummary(wins, losses, label, isAggregate) {
-  const box  = document.getElementById('aiBox');
-  const body = document.getElementById('aiBody');
-  box.style.display = 'block';
-  body.classList.remove('typing');
-  const topWins    = wins.slice(0,3).map(w => w.name);
-  const topLosses  = losses.slice(0,3).map(l => l.name);
-  const chronicLosses = isAggregate ? losses.filter(l => l.matches && l.matches >= 2).map(l => l.name) : [];
-  let parts = [];
-  if (topWins.length)       parts.push(`This player consistently wins on offense with ${topWins.join(', ')}.`);
-  if (chronicLosses.length) parts.push(`They repeatedly struggle with ${chronicLosses.join(', ')} across multiple matches.`);
-  else if (topLosses.length) parts.push(`Their offense tends to fall short when using ${topLosses.join(', ')}.`);
-  if (!parts.length) { body.textContent = 'Not enough data to generate a summary.'; return; }
-  const fullText = parts.join(' ');
-  body.textContent = ''; body.classList.add('typing');
-  let i = 0;
-  if (window._summaryInterval) clearInterval(window._summaryInterval);
-  window._summaryInterval = setInterval(() => {
-    body.textContent += fullText[i++];
-    if (i >= fullText.length) { clearInterval(window._summaryInterval); window._summaryInterval = null; body.classList.remove('typing'); }
-  }, 16);
+function filterC(){
+  const q=document.getElementById('csearch').value.trim().toLowerCase();
+  if(!q){drawC(allC);return;}
+  drawC(allC.filter(c=>c.attacker.toLowerCase().includes(q)||c.beats.some(b=>b.squad.toLowerCase().includes(q))));
 }
-
-// ── SEARCH HISTORY ──
-const HISTORY_KEY = 'gac_history';
-function getHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } }
-function saveToHistory(pid) { let h = getHistory().filter(x => x !== pid); h.unshift(pid); h = h.slice(0,6); localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); }
-function renderHistory() {
-  const input = document.getElementById('playerInput');
-  const dropdown = document.getElementById('historyDropdown');
-  const h = getHistory();
-  if (!h.length) { dropdown.style.display = 'none'; return; }
-  const filtered = input.value ? h.filter(x => x.includes(input.value)) : h;
-  if (!filtered.length) { dropdown.style.display = 'none'; return; }
-  dropdown.style.display = 'block';
-  dropdown.innerHTML = filtered.map(pid => `
-    <div onclick="selectHistory('${pid}')" style="padding:10px 16px; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--text); cursor:pointer; border-bottom:1px solid var(--border);"
-      onmouseover="this.style.background='var(--card)'" onmouseout="this.style.background=''">${pid}</div>
-  `).join('');
-}
-function selectHistory(pid) { document.getElementById('playerInput').value = pid; document.getElementById('historyDropdown').style.display = 'none'; loadMatches(); }
-document.getElementById('playerInput').addEventListener('input', renderHistory);
-document.getElementById('playerInput').addEventListener('focus', renderHistory);
-document.addEventListener('click', e => { if (!e.target.closest('#historyDropdown') && e.target.id !== 'playerInput') document.getElementById('historyDropdown').style.display = 'none'; });
-
-// ── COPY ──
-function copyResults() {
-  const summary = document.getElementById('aiBody').textContent;
-  const context = document.getElementById('resultsContext').textContent;
-  const wins   = [...document.querySelectorAll('#winsList .item-name')].map((el,i) => `  ${el.textContent} ${document.querySelectorAll('#winsList .item-count')[i].textContent}`);
-  const losses = [...document.querySelectorAll('#lossesList .item-name')].map((el,i) => `  ${el.textContent} ${document.querySelectorAll('#lossesList .item-count')[i].textContent}`);
-  const text = [`GAC Intel — ${context}`,`Player: ${currentPlayerId}`,``,`Summary:`,summary,``,`Offense Wins:`,...wins,``,`Offense Losses:`,...losses].join('\n');
-  navigator.clipboard.writeText(text).then(() => { const btn = document.getElementById('copyBtn'); btn.textContent = '✓ Copied!'; setTimeout(() => btn.textContent = '⎘ Copy', 2000); });
-}
-
-// ── DEFENSE UTILS ──
-function showDefenseProgress(label, pct) {
-  document.getElementById('defenseProgressWrap').style.display = 'block';
-  document.getElementById('defenseProgressLabel').textContent = label;
-  document.getElementById('defenseProgressBar').style.width = pct + '%';
-}
-function hideDefenseProgress() { document.getElementById('defenseProgressWrap').style.display = 'none'; }
-function resetDefense() {
-  document.getElementById('defenseResults').style.display = 'none';
-  document.getElementById('defenseInput').value = '';
-  document.getElementById('defenseErrorBar').classList.remove('visible');
-}
-document.addEventListener('DOMContentLoaded', () => {
-  const di = document.getElementById('defenseInput');
-  if (di) di.addEventListener('keydown', e => { if (e.key === 'Enter') loadDefense(); });
-});
-
-// ── DEFENSE LOAD ──
-async function loadDefense() {
-  const pid = document.getElementById('defenseInput').value.trim();
-  if (!pid) { const b = document.getElementById('defenseErrorBar'); b.textContent = '⚠ Please enter a Player ID first.'; b.classList.add('visible'); return; }
-  document.getElementById('defenseErrorBar').classList.remove('visible');
-  document.getElementById('defenseResults').style.display = 'none';
-  showDefenseProgress('Scraping defense history...', 5);
-  let pct = 5;
-  const ticker = setInterval(() => {
-    pct = Math.min(pct + 10, 88);
-    const labels = ['Scraping match data...','Analyzing defense battles...','Estimating positions...','Almost done...'];
-    showDefenseProgress(labels[Math.floor((pct-5)/22)] || 'Almost done...', pct);
-  }, 1800);
-  try {
-    const res  = await fetch(`${API}/defense-prediction?player_id=${encodeURIComponent(pid)}`);
-    const data = JSON.parse(await res.text());
-    clearInterval(ticker);
-    if (data.error) throw new Error(data.error);
-    showDefenseProgress('Done!', 100);
-    await new Promise(r => setTimeout(r, 400));
-    hideDefenseProgress();
-    renderDefenseResults(data, pid);
-  } catch(e) {
-    clearInterval(ticker);
-    hideDefenseProgress();
-    const b = document.getElementById('defenseErrorBar');
-    b.textContent = '⚠ ' + (e.message || 'Failed to load defense data.');
-    b.classList.add('visible');
-  }
-}
-
-// ── DEFENSE RENDER ──
-function renderDefenseResults(data, pid) {
-  const { division, limits, frontline, back_squads, back_fleets } = data;
-
-  document.getElementById('defenseContext').innerHTML = `Defense Prediction — <span>${pid}</span>`;
-
-  // Division banner
-  document.getElementById('divisionPill').textContent = division;
-  document.getElementById('divisionNote').textContent =
-    `Est. ${limits.front_squads} front · ${limits.back_squads} back squad${limits.back_squads !== 1 ? 's' : ''} · ${limits.back_fleets} fleet${limits.back_fleets !== 1 ? 's' : ''}`;
-
-  // Summary
-  const defBody = document.getElementById('defenseAiBody');
-  document.getElementById('defenseAiBox').style.display = 'block';
-  const top3front = (frontline || []).slice(0,3).map(p => p.name);
-  const top2back  = (back_squads || []).slice(0,2).map(p => p.name);
-  const topFleet  = (back_fleets || []).slice(0,1).map(p => p.name);
-  let summary = '';
-  if (top3front.length) summary += `This player likely runs ${top3front.join(', ')} on the front line. `;
-  if (top2back.length)  summary += `Their back squad line likely includes ${top2back.join(', ')}. `;
-  if (topFleet.length)  summary += `Fleet: ${topFleet.join(', ')}.`;
-  if (!summary)         summary  = `Found ${(frontline||[]).length + (back_squads||[]).length + (back_fleets||[]).length} squads — check panels below.`;
-
-  defBody.textContent = ''; defBody.classList.add('typing');
-  let si = 0;
-  if (window._defInterval) clearInterval(window._defInterval);
-  window._defInterval = setInterval(() => {
-    defBody.textContent += summary[si++];
-    if (si >= summary.length) { clearInterval(window._defInterval); window._defInterval = null; defBody.classList.remove('typing'); }
-  }, 16);
-
-  // Build panels
-  const grid = document.getElementById('defenseGrid');
-  grid.innerHTML = '';
-
-  function makePanel(title, color, squads, note) {
-    if (!squads || !squads.length) return '';
-    const maxTotal = squads[0].total || 1;
-    const items = squads.map((p, i) => {
-      const fleetBadge = p.is_fleet ? `<span class="fleet-badge">Fleet</span>` : '';
-      const pct = Math.round((p.total / maxTotal) * 100);
-      return `
-        <div class="item">
-          <div class="item-rank">${i+1}</div>
-          <div class="item-body">
-            <div class="item-name-row">
-              <span class="item-name" title="${p.name}">${p.name}</span>
-              ${fleetBadge}
-            </div>
-            <div class="item-bar-track">
-              <div class="item-bar-fill" style="width:${pct}%; background:${color};"></div>
-            </div>
-          </div>
-          <div class="item-right">
-            <div class="item-count" style="color:${color};">×${p.total}</div>
-            <div class="item-sub">${p.hold_rate}% held · ${p.matches_seen}m</div>
-          </div>
-        </div>`;
-    }).join('');
-    return `
-      <div class="panel" style="animation:fadeUp 0.3s ease;">
-        <div class="panel-head" style="background:${color}18; border-bottom:1px solid var(--border);">
-          <div class="panel-dot" style="background:${color}; box-shadow:0 0 10px ${color};"></div>
-          <div class="panel-title" style="color:${color};">${title}</div>
-          <div class="panel-count">${squads.length} squad${squads.length !== 1 ? 's' : ''}</div>
-        </div>
-        <div class="panel-note">${note}</div>
-        <div class="item-list">${items}</div>
-      </div>`;
-  }
-
-  // Combine back squads + fleets into one panel for clean layout
-  const allBack = [...(back_squads || []), ...(back_fleets || [])];
-
-  let html = '';
-  html += makePanel('Front Line',  'var(--gold)',   frontline, 'Attacked first — must be cleared before back line is accessible');
-  html += makePanel('Back Line',   'var(--purple)', allBack,   'Squads and fleets in the back — only reachable after clearing a front section');
-  grid.innerHTML = html;
-
-  document.getElementById('defenseResults').style.display = 'block';
-}
+function tog(i){document.getElementById('cc'+i).classList.toggle('open');}
 </script>
 </body>
 </html>
